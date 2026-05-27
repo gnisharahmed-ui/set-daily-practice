@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAT Daily Practice — Muzzammil</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f5;
+    --muted: #7070a0;
+    --accent: #6c63ff;
+    --accent2: #ff6b6b;
+    --green: #4ecca3;
+    --amber: #ffd166;
+    --reading: #a78bfa;
+    --math: #38bdf8;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; overflow:hidden; }
+
+  /* Noise texture overlay */
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity:0.4;
+  }
+
+  .app { position:relative; z-index:1; height:100vh; display:flex; flex-direction:column; max-width:900px; margin:0 auto; padding:0 24px; }
+
+  /* Header */
+  .header { display:flex; justify-content:space-between; align-items:center; padding:18px 0 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .logo { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:.12em; color:var(--text); }
+  .logo span { color:var(--accent); }
+  .header-right { display:flex; align-items:center; gap:16px; }
+  .streak-badge { display:flex; align-items:center; gap:6px; background:var(--surface2); border:1px solid var(--border); padding:5px 12px; border-radius:20px; }
+  .streak-fire { font-size:16px; }
+  .streak-num { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--amber); letter-spacing:.05em; }
+  .streak-lbl { font-size:11px; color:var(--muted); }
+  .xp-badge { background:var(--surface2); border:1px solid var(--border); padding:5px 12px; border-radius:20px; font-size:12px; color:var(--green); font-weight:500; }
+
+  /* Section tabs */
+  .section-tabs { display:flex; gap:8px; padding:14px 0 12px; flex-shrink:0; }
+  .tab { flex:1; padding:8px 0; border-radius:10px; border:1px solid var(--border); background:var(--surface); font-size:12px; font-weight:500; cursor:pointer; transition:all .2s; text-align:center; color:var(--muted); }
+  .tab:hover { border-color:rgba(255,255,255,0.2); color:var(--text); }
+  .tab.active[data-section="rw"] { background:rgba(167,139,250,0.15); border-color:var(--reading); color:var(--reading); }
+  .tab.active[data-section="math"] { background:rgba(56,189,248,0.15); border-color:var(--math); color:var(--math); }
+  .tab.active[data-section="mixed"] { background:rgba(108,99,255,0.15); border-color:var(--accent); color:var(--accent); }
+  .tab-dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:5px; vertical-align:2px; }
+  .tab[data-section="rw"] .tab-dot { background:var(--reading); }
+  .tab[data-section="math"] .tab-dot { background:var(--math); }
+  .tab[data-section="mixed"] .tab-dot { background:var(--accent); }
+
+  /* Main content area */
+  .content { flex:1; overflow-y:auto; overflow-x:hidden; padding:4px 0 16px; min-height:0; scrollbar-width:none; }
+  .content::-webkit-scrollbar { display:none; }
+
+  /* Home screen */
+  .home { display:flex; flex-direction:column; gap:14px; }
+  .today-banner { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px 22px; position:relative; overflow:hidden; }
+  .today-banner::after { content:''; position:absolute; top:-40px; right:-40px; width:150px; height:150px; background:radial-gradient(circle, rgba(108,99,255,0.2) 0%, transparent 70%); }
+  .today-label { font-size:11px; text-transform:uppercase; letter-spacing:.15em; color:var(--muted); margin-bottom:6px; }
+  .today-title { font-family:'Bebas Neue',sans-serif; font-size:34px; letter-spacing:.06em; color:var(--text); line-height:1; margin-bottom:4px; }
+  .today-sub { font-size:13px; color:var(--muted); }
+  .today-meta { display:flex; gap:10px; margin-top:14px; }
+  .today-pill { padding:4px 10px; border-radius:20px; font-size:11px; font-weight:500; }
+  .pill-rw { background:rgba(167,139,250,0.15); color:var(--reading); border:1px solid rgba(167,139,250,0.3); }
+  .pill-math { background:rgba(56,189,248,0.15); color:var(--math); border:1px solid rgba(56,189,248,0.3); }
+
+  .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .stat-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .stat-val { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:.04em; line-height:1; }
+  .stat-val.rw { color:var(--reading); }
+  .stat-val.math { color:var(--math); }
+  .stat-val.green { color:var(--green); }
+  .stat-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  .start-btn { background:var(--accent); color:#fff; border:none; border-radius:14px; padding:16px 28px; font-family:'DM Sans',sans-serif; font-size:15px; font-weight:600; cursor:pointer; transition:all .2s; letter-spacing:.02em; width:100%; }
+  .start-btn:hover { background:#7c75ff; transform:translateY(-1px); }
+  .start-btn:active { transform:translateY(0); }
+
+  .recent-section { }
+  .recent-label { font-size:11px; text-transform:uppercase; letter-spacing:.15em; color:var(--muted); margin-bottom:10px; }
+  .recent-list { display:flex; flex-direction:column; gap:7px; }
+  .recent-item { display:flex; justify-content:space-between; align-items:center; padding:10px 14px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:13px; }
+  .recent-left { display:flex; align-items:center; gap:8px; }
+  .recent-type { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .recent-score { font-family:'DM Mono',monospace; font-size:12px; }
+  .score-good { color:var(--green); }
+  .score-mid { color:var(--amber); }
+  .score-bad { color:var(--accent2); }
+
+  /* Question screen */
+  .question-screen { display:none; flex-direction:column; gap:0; height:100%; }
+  .question-screen.active { display:flex; }
+  .home-screen { display:flex; flex-direction:column; gap:14px; }
+  .home-screen.hidden { display:none; }
+
+  .q-header { display:flex; align-items:center; justify-content:space-between; padding:4px 0 12px; flex-shrink:0; }
+  .q-back { background:none; border:1px solid var(--border); color:var(--muted); padding:6px 14px; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:12px; cursor:pointer; transition:all .2s; }
+  .q-back:hover { color:var(--text); border-color:rgba(255,255,255,0.25); }
+  .q-progress-wrap { flex:1; margin:0 16px; display:flex; flex-direction:column; gap:4px; }
+  .q-progress-bar { height:4px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+  .q-progress-fill { height:100%; background:var(--accent); border-radius:4px; transition:width .4s ease; }
+  .q-progress-text { font-size:11px; color:var(--muted); text-align:right; }
+  .q-type-badge { font-size:11px; font-weight:500; padding:4px 10px; border-radius:20px; }
+  .q-type-rw { background:rgba(167,139,250,0.15); color:var(--reading); }
+  .q-type-math { background:rgba(56,189,248,0.15); color:var(--math); }
+
+  .q-body { flex:1; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; padding-bottom:8px; }
+  .q-body::-webkit-scrollbar { display:none; }
+
+  .q-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px 22px; margin-bottom:12px; }
+  .q-difficulty { font-size:11px; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:.1em; }
+  .q-text { font-size:14px; line-height:1.65; color:var(--text); white-space:pre-wrap; }
+  .q-passage { font-size:13px; line-height:1.7; color:rgba(240,240,245,0.8); border-left:3px solid var(--border); padding-left:14px; margin:10px 0; font-style:italic; }
+
+  .q-choices { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+  .choice-btn { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:13px 16px; text-align:left; color:var(--text); font-family:'DM Sans',sans-serif; font-size:13px; line-height:1.4; cursor:pointer; transition:all .15s; display:flex; align-items:flex-start; gap:10px; }
+  .choice-btn:hover:not(:disabled) { border-color:rgba(255,255,255,0.25); background:var(--surface2); }
+  .choice-key { font-family:'DM Mono',monospace; font-size:11px; font-weight:500; color:var(--muted); flex-shrink:0; margin-top:1px; width:16px; }
+  .choice-btn.correct { background:rgba(78,204,163,0.12); border-color:var(--green); }
+  .choice-btn.correct .choice-key { color:var(--green); }
+  .choice-btn.wrong { background:rgba(255,107,107,0.1); border-color:var(--accent2); }
+  .choice-btn.wrong .choice-key { color:var(--accent2); }
+  .choice-btn.selected { border-color:var(--accent); }
+  .choice-btn:disabled { cursor:default; }
+
+  .q-explanation { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-top:4px; font-size:13px; line-height:1.6; color:rgba(240,240,245,0.85); display:none; }
+  .q-explanation.show { display:block; }
+  .q-explanation strong { color:var(--green); }
+
+  .q-footer { flex-shrink:0; padding:12px 0 10px; display:flex; gap:10px; }
+  .next-btn { flex:1; background:var(--accent); color:#fff; border:none; border-radius:12px; padding:14px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; cursor:pointer; transition:all .2s; display:none; }
+  .next-btn:hover { background:#7c75ff; }
+  .next-btn.show { display:block; }
+  .skip-btn { background:none; border:1px solid var(--border); color:var(--muted); border-radius:12px; padding:14px 18px; font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; transition:all .2s; }
+  .skip-btn:hover { border-color:rgba(255,255,255,0.2); color:var(--text); }
+
+  /* Results screen */
+  .results-screen { display:none; }
+  .results-screen.active { display:flex; flex-direction:column; gap:14px; }
+  .results-hero { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; text-align:center; }
+  .results-score { font-family:'Bebas Neue',sans-serif; font-size:64px; letter-spacing:.04em; line-height:1; }
+  .results-label { font-size:13px; color:var(--muted); margin-top:4px; }
+  .results-msg { font-size:14px; color:var(--text); margin-top:12px; line-height:1.5; }
+  .results-breakdown { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .breakdown-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+  .breakdown-label { font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .breakdown-val { font-family:'Bebas Neue',sans-serif; font-size:26px; letter-spacing:.04em; }
+  .done-btn { background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:14px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:500; cursor:pointer; transition:all .2s; width:100%; }
+  .done-btn:hover { border-color:rgba(255,255,255,0.25); }
+
+  /* Loading */
+  .loading-wrap { display:none; flex-direction:column; align-items:center; justify-content:center; padding:48px 20px; gap:16px; }
+  .loading-wrap.show { display:flex; }
+  .loading-spinner { width:36px; height:36px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .loading-text { font-size:13px; color:var(--muted); }
+  .loading-dots::after { content:''; animation:dots 1.5s steps(4,end) infinite; }
+  @keyframes dots { 0%,20%{content:'.'} 40%{content:'..'} 60%,100%{content:'...'} }
+
+  .error-msg { background:rgba(255,107,107,0.1); border:1px solid rgba(255,107,107,0.3); border-radius:12px; padding:14px 16px; font-size:13px; color:var(--accent2); display:none; }
+  .error-msg.show { display:block; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top header (always visible) -->
+  <div class="header">
+    <div class="logo">SAT<span>DAILY</span></div>
+    <div class="header-right">
+      <div class="streak-badge">
+        <span class="streak-fire">🔥</span>
+        <span class="streak-num" id="streakNum">0</span>
+        <span class="streak-lbl">day streak</span>
+      </div>
+      <div class="xp-badge" id="xpBadge">0 XP</div>
+    </div>
+  </div>
+
+  <!-- Section tabs -->
+  <div class="section-tabs">
+    <div class="tab active" data-section="rw"><span class="tab-dot"></span>Reading & Writing</div>
+    <div class="tab" data-section="math"><span class="tab-dot"></span>Math</div>
+    <div class="tab" data-section="mixed"><span class="tab-dot"></span>Mixed</div>
+  </div>
+
+  <!-- Main scrollable content -->
+  <div class="content" id="mainContent">
+
+    <!-- Home screen -->
+    <div class="home-screen" id="homeScreen">
+
+      <div class="today-banner">
+        <div class="today-label">Today's session</div>
+        <div class="today-title" id="todayTitle">READY TO GRIND?</div>
+        <div class="today-sub" id="todaySub">5 questions · ~10 minutes · Reading & Writing focus</div>
+        <div class="today-meta">
+          <span class="today-pill pill-rw">📖 R&W focus</span>
+          <span class="today-pill pill-math">🔢 1 math q</span>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Questions done</div>
+          <div class="stat-val green" id="statTotal">0</div>
+          <div class="stat-sub">all time</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">R&W accuracy</div>
+          <div class="stat-val rw" id="statRW">—</div>
+          <div class="stat-sub">reading & writing</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Math accuracy</div>
+          <div class="stat-val math" id="statMath">—</div>
+          <div class="stat-sub">math</div>
+        </div>
+      </div>
+
+      <button class="start-btn" id="startBtn">Start today's practice →</button>
+
+      <div class="recent-section" id="recentSection" style="display:none;">
+        <div class="recent-label">Recent sessions</div>
+        <div class="recent-list" id="recentList"></div>
+      </div>
+
+    </div>
+
+    <!-- Question screen -->
+    <div class="question-screen" id="questionScreen">
+      <div class="q-header">
+        <button class="q-back" id="backBtn">← Back</button>
+        <div class="q-progress-wrap">
+          <div class="q-progress-bar"><div class="q-progress-fill" id="progressFill" style="width:0%"></div></div>
+          <div class="q-progress-text" id="progressText">0 of 5</div>
+        </div>
+        <span class="q-type-badge" id="qTypeBadge">R&W</span>
+      </div>
+
+      <div class="q-body" id="qBody">
+        <div class="loading-wrap show" id="loadingWrap">
+          <div class="loading-spinner"></div>
+          <div class="loading-text">Generating question<span class="loading-dots"></span></div>
+        </div>
+        <div class="error-msg" id="errorMsg"></div>
+        <div id="questionContent" style="display:none;">
+          <div class="q-card">
+            <div class="q-difficulty" id="qDifficulty">Medium · Vocabulary in Context</div>
+            <div id="qPassage" class="q-passage" style="display:none;"></div>
+            <div class="q-text" id="qText"></div>
+          </div>
+          <div class="q-choices" id="qChoices"></div>
+          <div class="q-explanation" id="qExplanation"></div>
+        </div>
+      </div>
+
+      <div class="q-footer">
+        <button class="skip-btn" id="skipBtn">Skip</button>
+        <button class="next-btn" id="nextBtn">Next question →</button>
+      </div>
+    </div>
+
+    <!-- Results screen -->
+    <div class="results-screen" id="resultsScreen">
+      <div class="results-hero">
+        <div class="results-score" id="resultsScore" style="color:var(--green)">4/5</div>
+        <div class="results-label">questions correct</div>
+        <div class="results-msg" id="resultsMsg"></div>
+      </div>
+      <div class="results-breakdown">
+        <div class="breakdown-card">
+          <div class="breakdown-label">R&W correct</div>
+          <div class="breakdown-val" id="rwCorrect" style="color:var(--reading)">—</div>
+        </div>
+        <div class="breakdown-card">
+          <div class="breakdown-label">Math correct</div>
+          <div class="breakdown-val" id="mathCorrect" style="color:var(--math)">—</div>
+        </div>
+        <div class="breakdown-card">
+          <div class="breakdown-label">XP earned</div>
+          <div class="breakdown-val" id="xpEarned" style="color:var(--amber)">+0</div>
+        </div>
+        <div class="breakdown-card">
+          <div class="breakdown-label">Streak</div>
+          <div class="breakdown-val" id="resultStreak" style="color:var(--amber)">🔥 0</div>
+        </div>
+      </div>
+      <button class="done-btn" id="doneBtn">Back to home →</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'satdaily_muzz';
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { streak: 0, xp: 0, totalQ: 0, rwRight: 0, rwTotal: 0, mathRight: 0, mathTotal: 0, lastDate: null, sessions: [] };
+}
+
+function saveState(s) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e) {}
+}
+
+let state = loadState();
+let activeSection = 'rw';
+let sessionQs = [];
+let sessionIdx = 0;
+let sessionRWRight = 0, sessionRWTotal = 0, sessionMathRight = 0, sessionMathTotal = 0;
+let currentQ = null;
+let answered = false;
+
+function getTodayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function updateStreak() {
+  const today = getTodayStr();
+  if (state.lastDate === today) return;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  const yStr = yesterday.toISOString().slice(0,10);
+  if (state.lastDate === yStr) {
+    state.streak++;
+  } else if (state.lastDate !== today) {
+    state.streak = 1;
+  }
+  state.lastDate = today;
+  saveState(state);
+}
+
+function renderHome() {
+  document.getElementById('streakNum').textContent = state.streak;
+  document.getElementById('xpBadge').textContent = state.xp + ' XP';
+  document.getElementById('statTotal').textContent = state.totalQ;
+  document.getElementById('statRW').textContent = state.rwTotal > 0 ? Math.round(state.rwRight/state.rwTotal*100)+'%' : '—';
+  document.getElementById('statMath').textContent = state.mathTotal > 0 ? Math.round(state.mathRight/state.mathTotal*100)+'%' : '—';
+
+  const titles = ['READY TO GRIND?', 'LET\'S GET IT.', 'STAY SHARP.', 'ONE MORE DAY.', 'KEEP CLIMBING.'];
+  document.getElementById('todayTitle').textContent = titles[Math.floor(Math.random()*titles.length)];
+
+  const secLabel = { rw: 'Reading & Writing', math: 'Math', mixed: 'Mixed (R&W + Math)' };
+  document.getElementById('todaySub').textContent = `5 questions · ~10 minutes · ${secLabel[activeSection]} focus`;
+  document.getElementById('today-meta-pills') && null;
+
+  if (state.sessions.length > 0) {
+    document.getElementById('recentSection').style.display = 'block';
+    const list = document.getElementById('recentList');
+    const recent = state.sessions.slice(-4).reverse();
+    list.innerHTML = recent.map(s => {
+      const pct = Math.round(s.correct/s.total*100);
+      const cls = pct >= 80 ? 'score-good' : pct >= 60 ? 'score-mid' : 'score-bad';
+      const color = s.section === 'rw' ? '#a78bfa' : s.section === 'math' ? '#38bdf8' : '#6c63ff';
+      return `<div class="recent-item">
+        <div class="recent-left">
+          <div class="recent-type" style="background:${color}"></div>
+          <span style="font-size:13px;">${s.date} · ${s.section.toUpperCase()}</span>
+        </div>
+        <span class="recent-score ${cls}">${s.correct}/${s.total} (${pct}%)</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function showScreen(name) {
+  document.getElementById('homeScreen').classList.toggle('hidden', name !== 'home');
+  document.getElementById('questionScreen').classList.toggle('active', name === 'question');
+  document.getElementById('resultsScreen').classList.toggle('active', name === 'results');
+  if (name !== 'question') {
+    document.getElementById('questionScreen').style.display = name === 'question' ? 'flex' : 'none';
+  } else {
+    document.getElementById('questionScreen').style.display = 'flex';
+  }
+}
+
+function buildSessionPlan(section) {
+  if (section === 'rw') return ['rw','rw','rw','rw','math'];
+  if (section === 'math') return ['math','math','math','math','rw'];
+  return ['rw','math','rw','math','rw'];
+}
+
+async function startSession() {
+  sessionIdx = 0;
+  sessionRWRight = 0; sessionRWTotal = 0;
+  sessionMathRight = 0; sessionMathTotal = 0;
+  sessionQs = buildSessionPlan(activeSection);
+  showScreen('question');
+  await loadQuestion();
+}
+
+async function loadQuestion() {
+  const qSection = sessionQs[sessionIdx];
+  document.getElementById('progressFill').style.width = (sessionIdx/5*100)+'%';
+  document.getElementById('progressText').textContent = `${sessionIdx} of 5`;
+  const badge = document.getElementById('qTypeBadge');
+  badge.textContent = qSection === 'rw' ? 'R&W' : 'Math';
+  badge.className = 'q-type-badge ' + (qSection === 'rw' ? 'q-type-rw' : 'q-type-math');
+
+  document.getElementById('loadingWrap').classList.add('show');
+  document.getElementById('questionContent').style.display = 'none';
+  document.getElementById('errorMsg').classList.remove('show');
+  document.getElementById('nextBtn').classList.remove('show');
+  document.getElementById('qExplanation').classList.remove('show');
+  answered = false;
+
+  const rwTypes = [
+    'Vocabulary in Context', 'Command of Evidence', 'Central Ideas', 'Text Structure',
+    'Cross-Text Connections', 'Inferences', 'Rhetorical Purpose', 'Words in Context'
+  ];
+  const mathTypes = [
+    'Linear Equations', 'Systems of Equations', 'Quadratic Equations', 'Percentages',
+    'Ratios and Proportions', 'Statistics', 'Functions', 'Geometry'
+  ];
+  const difficulties = ['Easy', 'Medium', 'Hard'];
+  const diff = difficulties[Math.floor(Math.random()*3)];
+  const types = qSection === 'rw' ? rwTypes : mathTypes;
+  const qtype = types[Math.floor(Math.random()*types.length)];
+
+  const sectionPrompt = qSection === 'rw'
+    ? `Create a digital SAT Reading and Writing question of type "${qtype}" at ${diff} difficulty. 
+       If the question type benefits from a short passage (2-4 sentences), include one.
+       The question should test real SAT skills.`
+    : `Create a digital SAT Math question of type "${qtype}" at ${diff} difficulty.
+       Make it a clear, solvable problem appropriate for a 9th-10th grader preparing for the SAT.`;
+
+  const prompt = `${sectionPrompt}
+
+Return ONLY a JSON object with this exact structure (no markdown, no extra text):
+{
+  "type": "${qtype}",
+  "difficulty": "${diff}",
+  "passage": "optional short passage or empty string",
+  "question": "the question text",
+  "choices": ["A) ...", "B) ...", "C) ...", "D) ..."],
+  "correct": 0,
+  "explanation": "Brief explanation (2-3 sentences) of why the answer is correct and what to watch for"
+}
+
+The "correct" field is the 0-based index of the correct choice. Make the wrong choices plausible but clearly wrong to a prepared student. No trick questions.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    currentQ = JSON.parse(clean);
+    currentQ.section = qSection;
+    renderQuestion(currentQ);
+  } catch(e) {
+    document.getElementById('loadingWrap').classList.remove('show');
+    const err = document.getElementById('errorMsg');
+    err.textContent = 'Couldn\'t load question. Check your connection and try again.';
+    err.classList.add('show');
+  }
+}
+
+function renderQuestion(q) {
+  document.getElementById('loadingWrap').classList.remove('show');
+  document.getElementById('questionContent').style.display = 'block';
+  document.getElementById('qDifficulty').textContent = `${q.difficulty} · ${q.type}`;
+
+  const passageEl = document.getElementById('qPassage');
+  if (q.passage && q.passage.trim()) {
+    passageEl.textContent = q.passage;
+    passageEl.style.display = 'block';
+  } else {
+    passageEl.style.display = 'none';
+  }
+
+  document.getElementById('qText').textContent = q.question;
+
+  const choicesEl = document.getElementById('qChoices');
+  const keys = ['A','B','C','D'];
+  choicesEl.innerHTML = q.choices.map((c, i) => {
+    const text = c.replace(/^[A-D]\)\s*/,'');
+    return `<button class="choice-btn" data-idx="${i}">
+      <span class="choice-key">${keys[i]}</span>
+      <span>${text}</span>
+    </button>`;
+  }).join('');
+
+  choicesEl.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleAnswer(parseInt(btn.dataset.idx)));
+  });
+}
+
+function handleAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  const q = currentQ;
+  const isCorrect = idx === q.correct;
+  const btns = document.querySelectorAll('.choice-btn');
+
+  btns.forEach(btn => {
+    btn.disabled = true;
+    const i = parseInt(btn.dataset.idx);
+    if (i === q.correct) btn.classList.add('correct');
+    else if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+
+  if (q.section === 'rw') {
+    sessionRWTotal++;
+    if (isCorrect) sessionRWRight++;
+  } else {
+    sessionMathTotal++;
+    if (isCorrect) sessionMathRight++;
+  }
+
+  const expEl = document.getElementById('qExplanation');
+  expEl.innerHTML = `<strong>${isCorrect ? '✓ Correct!' : '✗ Incorrect.'}</strong> ${q.explanation}`;
+  expEl.classList.add('show');
+  document.getElementById('nextBtn').classList.add('show');
+  document.getElementById('skipBtn').style.display = 'none';
+}
+
+function nextQuestion() {
+  sessionIdx++;
+  document.getElementById('skipBtn').style.display = '';
+  if (sessionIdx >= 5) {
+    finishSession();
+    return;
+  }
+  loadQuestion();
+}
+
+function finishSession() {
+  const totalCorrect = sessionRWRight + sessionMathRight;
+  const pct = Math.round(totalCorrect/5*100);
+  const xpEarned = totalCorrect * 10 + (pct === 100 ? 20 : 0);
+
+  state.totalQ += 5;
+  state.rwRight += sessionRWRight;
+  state.rwTotal += sessionRWTotal;
+  state.mathRight += sessionMathRight;
+  state.mathTotal += sessionMathTotal;
+  state.xp += xpEarned;
+  updateStreak();
+
+  state.sessions.push({
+    date: getTodayStr(),
+    section: activeSection,
+    correct: totalCorrect,
+    total: 5
+  });
+  if (state.sessions.length > 20) state.sessions = state.sessions.slice(-20);
+  saveState(state);
+
+  document.getElementById('resultsScore').textContent = `${totalCorrect}/5`;
+  document.getElementById('resultsScore').style.color = pct >= 80 ? 'var(--green)' : pct >= 60 ? 'var(--amber)' : 'var(--accent2)';
+  document.getElementById('rwCorrect').textContent = `${sessionRWRight}/${sessionRWTotal}`;
+  document.getElementById('mathCorrect').textContent = `${sessionMathRight}/${sessionMathTotal}`;
+  document.getElementById('xpEarned').textContent = '+' + xpEarned;
+  document.getElementById('resultStreak').textContent = '🔥 ' + state.streak;
+
+  const msgs = {
+    100: "Perfect session. That's the standard. Keep it.",
+    80: "Strong work. One more wrong tomorrow and you hit perfect.",
+    60: "Decent. Review the ones you missed — that's where the score hides.",
+    40: "Rough one. But you showed up. That's what counts.",
+    0: "Not your day. Come back tomorrow."
+  };
+  const tier = pct === 100 ? 100 : pct >= 80 ? 80 : pct >= 60 ? 60 : pct >= 40 ? 40 : 0;
+  document.getElementById('resultsMsg').textContent = msgs[tier];
+  document.getElementById('streakNum').textContent = state.streak;
+  document.getElementById('xpBadge').textContent = state.xp + ' XP';
+
+  showScreen('results');
+}
+
+document.getElementById('startBtn').addEventListener('click', startSession);
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    activeSection = tab.dataset.section;
+    const secLabel = { rw: 'Reading & Writing', math: 'Math', mixed: 'Mixed (R&W + Math)' };
+    document.getElementById('todaySub').textContent = `5 questions · ~10 minutes · ${secLabel[activeSection]} focus`;
+  });
+});
+
+document.getElementById('backBtn').addEventListener('click', () => {
+  showScreen('home');
+  renderHome();
+});
+
+document.getElementById('nextBtn').addEventListener('click', nextQuestion);
+document.getElementById('skipBtn').addEventListener('click', () => {
+  if (answered) { nextQuestion(); return; }
+  sessionIdx++;
+  document.getElementById('skipBtn').style.display = '';
+  if (sessionIdx >= 5) { finishSession(); return; }
+  loadQuestion();
+});
+document.getElementById('doneBtn').addEventListener('click', () => {
+  showScreen('home');
+  renderHome();
+});
+
+renderHome();
+</script>
+</body>
+</html>
